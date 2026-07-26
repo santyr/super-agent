@@ -12,7 +12,7 @@
 
 - `protocol/SKILL.md` is the sole behavioral authority. Runtime-specific files contain only a generated pointer, digest, and loading instructions.
 - Canonical task contracts are JSON Schema 2020-12. Generated TypeScript types and standalone validators are outputs, not an independent source of truth.
-- Cross-field invariants that JSON Schema 2020-12 cannot express natively use a required public `santyr` vocabulary declared by `$vocabulary` in the schema. The vocabulary definition and keyword arguments remain canonical schema inputs; deterministic code generation compiles them into the zero-runtime-dependency validators. A validator that does not implement the required vocabulary must reject the schema as unsupported rather than silently ignore a Tier 1 invariant.
+- Cross-field invariants that JSON Schema 2020-12 cannot express natively use a required public `santyr` vocabulary declared by `$vocabulary` in a bundled Draft 2020-12-derived meta-schema. Schemas using those keywords reference that meta-schema with `$schema`. The vocabulary definition and keyword arguments remain canonical schema inputs; deterministic code generation compiles them into the zero-runtime-dependency validators. A validator that does not implement the required vocabulary must reject the schema as unsupported rather than silently ignore a Tier 1 invariant.
 - `@santyr/super-agent-contracts` has zero runtime dependencies and is published before Hexmem coordination changes or any other starter-kit package.
 - Node.js support starts at 22.0.0. Packages are ESM-only and use `moduleResolution: "NodeNext"`.
 - All public APIs accept `AbortSignal` for I/O and receive injected clocks and ID generators for deterministic tests.
@@ -273,6 +273,7 @@ git commit -m "build: initialize super-agent workspace"
 
 **Files:**
 - Create: `packages/contracts/package.json`
+- Create: `packages/contracts/schema/santyr-meta.schema.json`
 - Create: `packages/contracts/schema/actor.schema.json`
 - Create: `packages/contracts/schema/task-contract.schema.json`
 - Create: `packages/contracts/schema/task-event.schema.json`
@@ -316,7 +317,7 @@ Expected: FAIL because the schemas do not exist.
 
 - [ ] **Step 3: Implement strict schemas**
 
-Set `$schema` to `https://json-schema.org/draft/2020-12/schema`, set `additionalProperties: false` on every object, require stable IDs, role-qualified criteria, dependency arrays, action scopes, protocol pins, evidence generation fields, and ISO-8601 timestamps. JSON Schema 2020-12 has no standard sibling-value comparison, so express owner/verifier inequality with the required public `santyr` cross-field vocabulary (for example, a canonical `distinctProperties` keyword whose arguments live in the schema). Register that vocabulary in Ajv for tests and deterministic standalone generation. Add a negative test proving that a validator without the required vocabulary rejects schema compilation instead of accepting a same-owner verifier task.
+Base ordinary schemas on `https://json-schema.org/draft/2020-12/schema`. The bundled Santyr meta-schema must itself use Draft 2020-12, declare the public cross-field vocabulary as required with `$vocabulary`, and define its keyword shape. Schemas using `distinctProperties` must reference the Santyr meta-schema with `$schema`; schemas without custom keywords may reference Draft 2020-12 directly. Set `additionalProperties: false` on every object, require stable IDs, role-qualified criteria, dependency arrays, action scopes, protocol pins, evidence generation fields, and ISO-8601 timestamps. Register the meta-schema and vocabulary implementation in Ajv for tests and deterministic standalone generation. Add a negative test proving that a validator without the required vocabulary rejects schema compilation instead of accepting a same-owner verifier task.
 
 - [ ] **Step 4: Verify GREEN**
 
