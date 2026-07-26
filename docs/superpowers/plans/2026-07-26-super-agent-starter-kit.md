@@ -12,6 +12,7 @@
 
 - `protocol/SKILL.md` is the sole behavioral authority. Runtime-specific files contain only a generated pointer, digest, and loading instructions.
 - Canonical task contracts are JSON Schema 2020-12. Generated TypeScript types and standalone validators are outputs, not an independent source of truth.
+- Cross-field invariants that JSON Schema 2020-12 cannot express natively use a required public `santyr` vocabulary declared by `$vocabulary` in the schema. The vocabulary definition and keyword arguments remain canonical schema inputs; deterministic code generation compiles them into the zero-runtime-dependency validators. A validator that does not implement the required vocabulary must reject the schema as unsupported rather than silently ignore a Tier 1 invariant.
 - `@santyr/super-agent-contracts` has zero runtime dependencies and is published before Hexmem coordination changes or any other starter-kit package.
 - Node.js support starts at 22.0.0. Packages are ESM-only and use `moduleResolution: "NodeNext"`.
 - All public APIs accept `AbortSignal` for I/O and receive injected clocks and ID generators for deterministic tests.
@@ -208,13 +209,16 @@ export interface RuntimeLaunchRegistry {
 - Create: `prettier.config.mjs`
 - Create: `vitest.workspace.ts`
 - Create: `.gitignore`
+- Create: `pnpm-lock.yaml`
 - Create: `tests/repository/workspace.test.ts`
 
 **Interfaces:**
 - Produces workspace scripts `build`, `test`, `typecheck`, `lint`, `format:check`, `conformance`, `public-safety`, and `pack:check`.
 - All later packages consume `tsconfig.base.json` and the root scripts.
 
-- [ ] **Step 1: Write the failing workspace-shape test**
+- [ ] **Step 1: Bootstrap only the test runner, then write the failing workspace-shape test**
+
+Create the minimal private root `package.json` needed to pin Node, pnpm, TypeScript, and Vitest, then generate `pnpm-lock.yaml`. Do not create `pnpm-workspace.yaml` or the workspace scripts yet: those are the production behavior under test, so the first test must still fail for the intended missing-workspace reason rather than because the test runner is unavailable.
 
 ```ts
 import { readFile } from "node:fs/promises";
@@ -261,7 +265,7 @@ Expected: PASS with exit status 0.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add package.json pnpm-workspace.yaml tsconfig.base.json eslint.config.js prettier.config.mjs vitest.workspace.ts .gitignore tests/repository/workspace.test.ts
+git add package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json eslint.config.js prettier.config.mjs vitest.workspace.ts .gitignore tests/repository/workspace.test.ts
 git commit -m "build: initialize super-agent workspace"
 ```
 
@@ -312,7 +316,7 @@ Expected: FAIL because the schemas do not exist.
 
 - [ ] **Step 3: Implement strict schemas**
 
-Set `$schema` to `https://json-schema.org/draft/2020-12/schema`, set `additionalProperties: false` on every object, require stable IDs, role-qualified criteria, dependency arrays, action scopes, protocol pins, evidence generation fields, and ISO-8601 timestamps. Express owner/verifier inequality with a task-schema conditional rather than leaving it to prose.
+Set `$schema` to `https://json-schema.org/draft/2020-12/schema`, set `additionalProperties: false` on every object, require stable IDs, role-qualified criteria, dependency arrays, action scopes, protocol pins, evidence generation fields, and ISO-8601 timestamps. JSON Schema 2020-12 has no standard sibling-value comparison, so express owner/verifier inequality with the required public `santyr` cross-field vocabulary (for example, a canonical `distinctProperties` keyword whose arguments live in the schema). Register that vocabulary in Ajv for tests and deterministic standalone generation. Add a negative test proving that a validator without the required vocabulary rejects schema compilation instead of accepting a same-owner verifier task.
 
 - [ ] **Step 4: Verify GREEN**
 
