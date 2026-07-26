@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.santyr.dev/super-agent/task-event/v1",
+  "title": "TaskEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "taskId",
+    "contractVersion",
+    "attemptId",
+    "sequence",
+    "type",
+    "actorId",
+    "occurredAt"
+  ],
+  "properties": {
+    "eventId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "taskId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "contractVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attemptId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "artifactGeneration": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "type": {
+      "enum": [
+        "offered",
+        "accepted",
+        "claim_acquired",
+        "started",
+        "evidence_appended",
+        "ready_for_review",
+        "changes_requested",
+        "approved",
+        "completed",
+        "blocked",
+        "failed",
+        "cancelled",
+        "superseded",
+        "handoff_requested",
+        "handoff_acknowledged"
+      ]
+    },
+    "actorId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "criterionId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "evidenceDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "occurredAt": {
+      "$ref": "#/$defs/timestamp"
+    }
+  },
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{2,127}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{3})?Z$"
+    }
+  }
+}

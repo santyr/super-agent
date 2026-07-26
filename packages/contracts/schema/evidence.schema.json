@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.santyr.dev/super-agent/evidence/v1",
+  "title": "EvidenceRecord",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "taskId",
+    "criterionId",
+    "actorId",
+    "contractVersion",
+    "attemptId",
+    "artifactGeneration",
+    "criterionRevision",
+    "observedAt",
+    "result",
+    "notes"
+  ],
+  "properties": {
+    "taskId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "criterionId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "actorId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "contractVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attemptId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "artifactGeneration": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "criterionRevision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "artifactDigest": {
+      "$ref": "#/$defs/digest"
+    },
+    "observedAt": {
+      "$ref": "#/$defs/timestamp"
+    },
+    "result": {
+      "enum": ["pass", "fail", "inconclusive"]
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096
+    }
+  },
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{2,127}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{3})?Z$"
+    }
+  }
+}

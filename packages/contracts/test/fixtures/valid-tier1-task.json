@@ -1,0 +1,35 @@
+{
+  "id": "task_demo",
+  "projectId": "project_demo",
+  "contractVersion": 2,
+  "protocolDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "policyEpoch": 1,
+  "tier": 1,
+  "title": "Review a fictional artifact",
+  "description": "Implement and independently review the fictional starter artifact.",
+  "status": "pending",
+  "ownerId": "agent_owner",
+  "verifierId": "agent_verifier",
+  "dependencies": [],
+  "actionScopes": ["repository:read"],
+  "criteria": [
+    {
+      "id": "implementation",
+      "revision": 1,
+      "description": "The fictional artifact passes its automated checks.",
+      "role": "owner",
+      "type": "automated",
+      "required": true
+    },
+    {
+      "id": "review",
+      "revision": 1,
+      "description": "An independent verifier re-derives the result.",
+      "role": "verifier",
+      "type": "review",
+      "required": true
+    }
+  ],
+  "createdAt": "2030-01-01T00:00:00.000Z",
+  "updatedAt": "2030-01-01T00:00:00.000Z"
+}
