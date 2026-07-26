@@ -1,5 +1,5 @@
-import Ajv2020 from "ajv/dist/2020.js";
 import evidenceSchema from "../schema/evidence.schema.json" with { type: "json" };
+import { ajvWithSantyrVocabulary } from "./helpers/ajv.js";
 import { describe, expect, it } from "vitest";
 
 const evidence = {
@@ -17,7 +17,7 @@ const evidence = {
 
 describe("evidence schema", () => {
   it("binds evidence to one contract, attempt, artifact generation, and criterion revision", () => {
-    const validate = new Ajv2020({ allErrors: true, strict: true }).compile(evidenceSchema);
+    const validate = ajvWithSantyrVocabulary().compile(evidenceSchema);
 
     expect(validate(evidence)).toBe(true);
     expect(validate({ ...evidence, attemptId: undefined })).toBe(false);
@@ -26,7 +26,7 @@ describe("evidence schema", () => {
   });
 
   it("rejects undeclared evidence fields", () => {
-    const validate = new Ajv2020({ allErrors: true, strict: true }).compile(evidenceSchema);
+    const validate = ajvWithSantyrVocabulary().compile(evidenceSchema);
 
     expect(validate({ ...evidence, command: "do not execute this" })).toBe(false);
   });

@@ -1,3 +1,9 @@
 import { defineWorkspace } from "vitest/config";
 
-export default defineWorkspace(["tests/**/*.test.ts", "packages/*/vitest.config.ts"]);
+export default defineWorkspace([
+  {
+    test: {
+      include: ["tests/**/*.test.ts", "packages/*/test/**/*.test.ts"]
+    }
+  }
+]);

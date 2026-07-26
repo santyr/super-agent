@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.santyr.dev/super-agent/model-policy/v1",
+  "title": "ModelPolicy",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "policyId",
+    "version",
+    "allowedModelIds",
+    "allowedDataResidencies",
+    "maximumConcurrency",
+    "maximumCostUsdMicros",
+    "requireFreshCapacity",
+    "requireReviewerModelDiversity"
+  ],
+  "properties": {
+    "policyId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "allowedModelIds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/modelId"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "allowedDataResidencies": {
+      "type": "array",
+      "items": {
+        "enum": ["local", "same_host", "region_pinned", "provider_managed"]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "maximumConcurrency": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "maximumCostUsdMicros": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "requireFreshCapacity": {
+      "type": "boolean"
+    },
+    "requireReviewerModelDiversity": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{2,127}$"
+    },
+    "modelId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$"
+    }
+  }
+}

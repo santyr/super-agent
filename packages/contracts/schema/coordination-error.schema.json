@@ -1,0 +1,56 @@
+{
+  "$schema": "https://schemas.santyr.dev/super-agent/meta/2020-12",
+  "$id": "https://schemas.santyr.dev/super-agent/coordination-error/v1",
+  "title": "CoordinationError",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "message", "retryability", "occurredAt"],
+  "properties": {
+    "code": {
+      "enum": [
+        "already_claimed",
+        "capacity_reservation_conflict",
+        "capacity_unknown",
+        "contract_version_conflict",
+        "criterion_out_of_order",
+        "negotiation_escalated",
+        "no_policy_compliant_model",
+        "offer_expired",
+        "protocol_incompatible",
+        "scope_expansion_requires_operator",
+        "self_review_forbidden",
+        "stale_supervisor_fence",
+        "unsupported_environment",
+        "wrong_actor"
+      ]
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
+    "retryability": {
+      "enum": ["retryable", "terminal"]
+    },
+    "taskId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "relatedId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "occurredAt": {
+      "$ref": "#/$defs/timestamp"
+    }
+  },
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{2,127}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "validTimestamp": true,
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{3})?Z$"
+    }
+  }
+}

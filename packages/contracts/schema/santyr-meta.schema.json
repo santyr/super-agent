@@ -12,9 +12,13 @@
     "https://schemas.santyr.dev/super-agent/vocab/cross-field/v1": true
   },
   "title": "Santyr Super-Agent Draft 2020-12 meta-schema",
+  "type": "object",
   "allOf": [
     {
       "$ref": "https://json-schema.org/draft/2020-12/schema"
+    },
+    {
+      "$ref": "https://schemas.santyr.dev/super-agent/vocab/cross-field/v1/required"
     }
   ],
   "properties": {
@@ -25,6 +29,49 @@
         "minLength": 1
       },
       "minItems": 2,
+      "uniqueItems": true
+    },
+    "validTimestamp": {
+      "const": true
+    },
+    "orderedProperties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["lowerProperty", "upperProperty", "comparator", "allowEqual"],
+        "properties": {
+          "lowerProperty": {
+            "type": "string",
+            "minLength": 1
+          },
+          "upperProperty": {
+            "type": "string",
+            "minLength": 1
+          },
+          "comparator": {
+            "enum": ["timestamp", "semver"]
+          },
+          "allowEqual": {
+            "type": "boolean"
+          }
+        }
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "uniqueItemProperties": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1,
+        "uniqueItems": true
+      },
+      "minItems": 1,
       "uniqueItems": true
     }
   }

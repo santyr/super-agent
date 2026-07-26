@@ -1,0 +1,196 @@
+{
+  "$schema": "https://schemas.santyr.dev/super-agent/meta/2020-12",
+  "$id": "https://schemas.santyr.dev/super-agent/negotiation/v1",
+  "title": "TaskNegotiationRecord",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/taskOffer"
+    },
+    {
+      "$ref": "#/$defs/taskDecline"
+    }
+  ],
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{2,127}$"
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "validTimestamp": true,
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{3})?Z$"
+    },
+    "declineReason": {
+      "enum": [
+        "ambiguous_contract",
+        "capability_mismatch",
+        "conflicting_role",
+        "insufficient_fresh_capacity",
+        "missing_authority_or_approval",
+        "missing_context",
+        "policy_restriction",
+        "unavailable_dependency",
+        "unsafe_method",
+        "unsupported_environment"
+      ]
+    },
+    "taskOffer": {
+      "title": "TaskOffer",
+      "type": "object",
+      "orderedProperties": [
+        {
+          "lowerProperty": "offeredAt",
+          "upperProperty": "expiresAt",
+          "comparator": "timestamp",
+          "allowEqual": false
+        }
+      ],
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "offerId",
+        "taskId",
+        "contractVersion",
+        "offerRevision",
+        "offeredToActorId",
+        "offeredByActorId",
+        "offeredAt",
+        "expiresAt"
+      ],
+      "properties": {
+        "kind": {
+          "const": "task_offer"
+        },
+        "offerId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "taskId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "contractVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "offerRevision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "supersedesOfferId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "semanticChangeSummary": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S",
+          "maxLength": 2048
+        },
+        "offeredToActorId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "offeredByActorId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "offeredAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "offerRevision": {
+                "type": "integer",
+                "minimum": 2
+              }
+            },
+            "required": ["offerRevision"]
+          },
+          "then": {
+            "properties": {
+              "supersedesOfferId": {
+                "$ref": "#/$defs/stableId"
+              },
+              "semanticChangeSummary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              }
+            },
+            "required": ["supersedesOfferId", "semanticChangeSummary"]
+          }
+        }
+      ]
+    },
+    "taskDecline": {
+      "title": "TaskDecline",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "declineId",
+        "offerId",
+        "taskId",
+        "contractVersion",
+        "actorId",
+        "reason",
+        "explanation",
+        "declinedAt"
+      ],
+      "properties": {
+        "kind": {
+          "const": "task_decline"
+        },
+        "declineId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "offerId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "taskId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "contractVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "actorId": {
+          "$ref": "#/$defs/stableId"
+        },
+        "reason": {
+          "$ref": "#/$defs/declineReason"
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "evidenceDigests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/digest"
+          },
+          "uniqueItems": true
+        },
+        "acceptableConditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "uniqueItems": true
+        },
+        "declinedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://schemas.santyr.dev/super-agent/meta/2020-12",
+  "$id": "https://schemas.santyr.dev/super-agent/provisioner/v1",
+  "title": "ApprovedLaunchSpec",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "launchId",
+    "templateId",
+    "projectId",
+    "taskId",
+    "roleAssignmentId",
+    "requestedByActorId",
+    "supervisorFence",
+    "modelPolicyId",
+    "createdAt"
+  ],
+  "properties": {
+    "launchId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "templateId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "projectId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "taskId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "roleAssignmentId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "requestedByActorId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "supervisorFence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "modelPolicyId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "bootstrapChannelId": {
+      "$ref": "#/$defs/stableId"
+    },
+    "createdAt": {
+      "$ref": "#/$defs/timestamp"
+    }
+  },
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{2,127}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "validTimestamp": true,
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{3})?Z$"
+    }
+  }
+}
