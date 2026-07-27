@@ -16,11 +16,14 @@
     "format:check": "prettier --check \"**/*.{js,mjs,cjs,ts,mts,cts,json,yaml,yml}\" \"!pnpm-lock.yaml\"",
     "conformance": "pnpm -r --if-present conformance",
     "public-safety": "pnpm -r --if-present public-safety",
-    "pack:check": "pnpm -r --if-present pack:check"
+    "pack:check": "pnpm -r --if-present pack:check",
+    "generate:contracts": "node --experimental-strip-types scripts/generate-contracts.ts",
+    "pack:contracts": "node --experimental-strip-types scripts/verify-package.ts"
   },
   "devDependencies": {
     "@eslint/js": "9.39.2",
     "@types/node": "22.20.1",
+    "ajv": "8.20.0",
     "eslint": "9.39.2",
     "prettier": "3.9.6",
     "typescript": "5.9.3",

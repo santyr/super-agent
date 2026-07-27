@@ -12,5 +12,33 @@
   },
   "devDependencies": {
     "ajv": "8.20.0"
+  },
+  "files": [
+    "schema",
+    "src"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/generated/validators.mjs"
+    },
+    "./types": "./src/generated/types.ts",
+    "./validators": {
+      "types": "./src/generated/validators.d.ts",
+      "import": "./src/generated/validators.mjs"
+    },
+    "./schemas/actor": "./schema/actor.schema.json",
+    "./schemas/capabilities": "./schema/capabilities.schema.json",
+    "./schemas/capacity": "./schema/capacity.schema.json",
+    "./schemas/coordination-error": "./schema/coordination-error.schema.json",
+    "./schemas/evidence": "./schema/evidence.schema.json",
+    "./schemas/model-policy": "./schema/model-policy.schema.json",
+    "./schemas/negotiation": "./schema/negotiation.schema.json",
+    "./schemas/protocol-manifest": "./schema/protocol-manifest.schema.json",
+    "./schemas/provisioner": "./schema/provisioner.schema.json",
+    "./schemas/role": "./schema/role.schema.json",
+    "./schemas/santyr-meta": "./schema/santyr-meta.schema.json",
+    "./schemas/task-contract": "./schema/task-contract.schema.json",
+    "./schemas/task-event": "./schema/task-event.schema.json"
   }
 }
