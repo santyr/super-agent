@@ -15,6 +15,13 @@ interface PackageReport {
   packageJson: {
     dependencies?: Record<string, string>;
     exports?: Record<string, unknown>;
+    name?: string;
+    private?: boolean;
+    publishConfig?: {
+      access?: string;
+      provenance?: boolean;
+    };
+    version?: string;
   };
   tarball: string;
 }
@@ -71,6 +78,10 @@ describe("published contracts package", () => {
     expect(exports).toBeDefined();
     if (!exports) throw new Error("package exports missing");
 
+    expect(report.packageJson.name).toBe("@santyr/super-agent-contracts");
+    expect(report.packageJson.version).toBe("0.1.0-rc.1");
+    expect(report.packageJson.private).not.toBe(true);
+    expect(report.packageJson.publishConfig).toEqual({ access: "public", provenance: true });
     expect(report.packageJson.dependencies).toBeUndefined();
     const sourceSchemaNames = (await readdir(join(contractsDirectory, "schema")))
       .filter((filename) => filename.endsWith(".schema.json"))

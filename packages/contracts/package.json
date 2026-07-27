@@ -1,9 +1,12 @@
 {
   "name": "@santyr/super-agent-contracts",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-rc.1",
   "license": "Apache-2.0",
   "type": "module",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "engines": {
     "node": ">=22.0.0"
   },
