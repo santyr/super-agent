@@ -14,6 +14,14 @@ The repository is pre-release. Its current executable core is the contract packa
 
 Capacity is scheduling evidence only. It never grants authority or waives review.
 
+## Using Hexmem
+
+[Hexmem](https://github.com/santyr/hexmem) is an optional, self-hosted durable-memory companion for Super Agent. It can preserve task, verification, event, lesson, and handoff context across agent restarts, reducing duplicated work and helping the supervisor maintain an auditable project view.
+
+Hexmem stores context; it does not execute work, grant authority, approve actions, or replace independent review. Treat captured data as private unless deliberately classified otherwise. If Hexmem is unavailable, agents must report the degraded-memory condition and use another authoritative task record rather than silently inventing or dropping context.
+
+See [Using Hexmem with Super Agent](docs/integrations/hexmem.md) for the integration boundaries and current status.
+
 ## Develop
 
 Requirements: Node.js 22 or later and Corepack-enabled pnpm.
