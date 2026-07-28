@@ -30,11 +30,12 @@ export type CapacitySnapshot = {
         limitKind: "hard" | "soft";
         remaining?: number;
         reserved?: number;
-        resetsAt?: string;
+        resetsAt: string;
         resourceId: string;
         state: "known";
-        unit: "tokens" | "requests" | "usd_micros" | "milliseconds" | "bytes" | "jobs";
-        windowStartedAt?: string;
+        unit:
+          "tokens" | "requests" | "usd_micros" | "milliseconds" | "bytes" | "jobs" | "basis_points";
+        windowStartedAt: string;
       } & (
         | {
             consumed: number;
@@ -44,19 +45,12 @@ export type CapacitySnapshot = {
             remaining: number;
             [key: string]: unknown;
           }
-        | {
-            reserved: number;
-            [key: string]: unknown;
-          }
-        | {
-            limit: number;
-            [key: string]: unknown;
-          }
       ))
     | {
         resourceId: string;
         state: "unknown";
-        unit: "tokens" | "requests" | "usd_micros" | "milliseconds" | "bytes" | "jobs";
+        unit:
+          "tokens" | "requests" | "usd_micros" | "milliseconds" | "bytes" | "jobs" | "basis_points";
         warningCode?:
           | "ambiguous"
           | "format_drift"
@@ -71,6 +65,18 @@ export type CapacitySnapshot = {
   expiresAt: string;
   measurementSource: "provider_observed" | "runtime_observed" | "self_reported";
   observedAt: string;
+  operationalSignals: Array<{
+    code:
+      | "context_pressure"
+      | "rate_limited"
+      | "repeated_tool_errors"
+      | "compaction_handoff_needed"
+      | "queue_backlog"
+      | "review_backlog";
+    observedAt: string;
+    severity: "low" | "medium" | "high";
+    state: "active" | "cleared";
+  }>;
   parserVersion: string;
   queryTimeoutMilliseconds: number;
   snapshotId: string;
@@ -299,4 +305,62 @@ export type TaskEvent = {
     | "superseded"
     | "handoff_requested"
     | "handoff_acknowledged";
+};
+
+export type TeamCapacityView = {
+  activeActors: Array<{
+    acknowledgement: {
+      at: string;
+      state: "originator" | "acknowledged";
+    };
+    actorId: string;
+    actorRole: "supervisor" | "worker";
+    adjustment: {
+      authorityExpansion: false;
+      checkpointHandoff: "normal" | "checkpoint_soon" | "handoff_now";
+      concurrencyLimit: number;
+      crossWorkerRequests: "normal" | "coalesce" | "checkpoint_only";
+      supervisorRequest: "none" | "reassign" | "spawn";
+      taskRequests: "proceed" | "reduce" | "pause";
+      verifierRecoveryReserve: "preserve" | "increase" | "stop_without_reserve";
+    };
+    capacitySnapshots: Array<{
+      capacityPoolId: string;
+      snapshotId: string;
+      state: "fresh_known" | "fresh_unknown" | "stale_known" | "stale_unknown";
+    }>;
+    consideredSnapshotIds: Array<string>;
+    reasonCodes: Array<
+      | "self_capacity_sufficient"
+      | "self_capacity_unknown"
+      | "self_capacity_stale"
+      | "coworker_capacity_unknown"
+      | "coworker_capacity_stale"
+      | "shared_pool_low"
+      | "context_pressure"
+      | "rate_limited"
+      | "repeated_tool_errors"
+      | "compaction_handoff_needed"
+      | "queue_backlog"
+      | "review_backlog"
+      | "verifier_reserve"
+      | "recovery_reserve"
+    >;
+    schedulingState: "available" | "constrained";
+  }>;
+  builtAt: string;
+  capacityPools: Array<{
+    actorIds: Array<string>;
+    capacityPoolId: string;
+    reservePolicy: "verifier_and_recovery_protected";
+    snapshotIds: Array<string>;
+    state: "available" | "constrained" | "unknown";
+  }>;
+  durability: {
+    decisionRecords: "snapshot_pointers_and_reasons";
+    exactUsage: "ephemeral_only";
+  };
+  expiresAt: string;
+  supervisorActorId: string;
+  viewId: string;
 };

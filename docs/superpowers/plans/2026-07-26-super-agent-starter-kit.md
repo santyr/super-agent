@@ -337,6 +337,7 @@ git commit -m "feat(contracts): define task and evidence schemas"
 **Files:**
 - Create: `packages/contracts/schema/capabilities.schema.json`
 - Create: `packages/contracts/schema/capacity.schema.json`
+- Create: `packages/contracts/schema/team-capacity.schema.json`
 - Create: `packages/contracts/schema/role.schema.json`
 - Create: `packages/contracts/schema/negotiation.schema.json`
 - Create: `packages/contracts/schema/model-policy.schema.json`
@@ -344,13 +345,15 @@ git commit -m "feat(contracts): define task and evidence schemas"
 - Create: `packages/contracts/schema/protocol-manifest.schema.json`
 - Create: `packages/contracts/schema/coordination-error.schema.json`
 - Create: `packages/contracts/test/capacity.test.ts`
+- Create: `packages/contracts/test/team-capacity.test.ts`
+- Create: `packages/contracts/test/fixtures/invalid-supervisor-omitted-team-capacity-view.json`
 - Create: `packages/contracts/test/role.test.ts`
 - Create: `packages/contracts/test/negotiation.test.ts`
 - Create: `packages/contracts/test/manifest.test.ts`
 
 **Interfaces:**
-- Produces `CapacitySnapshot`, `ResourceDimension`, `RoleDefinition`, `RoleAssignment`, `TaskOffer`, `TaskDecline`, `ModelPolicy`, `ApprovedLaunchSpec`, `ProtocolManifest`, and `CoordinationError`.
-- Resource units are exactly `tokens | requests | usd_micros | milliseconds | bytes | jobs`.
+- Produces `CapacitySnapshot`, `TeamCapacityView`, `ResourceDimension`, `RoleDefinition`, `RoleAssignment`, `TaskOffer`, `TaskDecline`, `ModelPolicy`, `ApprovedLaunchSpec`, `ProtocolManifest`, and `CoordinationError`.
+- Resource units are exactly `tokens | requests | usd_micros | milliseconds | bytes | jobs | basis_points`.
 
 - [ ] **Step 1: Write failing validation tests**
 
@@ -358,7 +361,7 @@ Tests must reject a negative remaining capacity, a role that allows and prohibit
 
 - [ ] **Step 2: Verify RED**
 
-Run: `corepack pnpm --filter @santyr/super-agent-contracts test -- capacity.test.ts role.test.ts negotiation.test.ts manifest.test.ts`
+Run: `corepack pnpm --filter @santyr/super-agent-contracts test -- capacity.test.ts team-capacity.test.ts role.test.ts negotiation.test.ts manifest.test.ts`
 
 Expected: FAIL because the schemas do not exist.
 
@@ -368,9 +371,9 @@ Use opaque `capacityPoolId`, structured refusal reason enums, fixed `templateId`
 
 - [ ] **Step 4: Verify GREEN**
 
-Run: `corepack pnpm --filter @santyr/super-agent-contracts test -- capacity.test.ts role.test.ts negotiation.test.ts manifest.test.ts`
+Run: `corepack pnpm --filter @santyr/super-agent-contracts test -- capacity.test.ts team-capacity.test.ts role.test.ts negotiation.test.ts manifest.test.ts`
 
-Expected: all four files PASS.
+Expected: all five files PASS.
 
 - [ ] **Step 5: Commit**
 
@@ -443,6 +446,8 @@ git commit -m "build(contracts): generate standalone contract package"
 - Create: `tests/skill/scenarios/transport-carries-brief.md`
 - Create: `tests/skill/scenarios/mid-task-upgrade.md`
 - Create: `tests/skill/scenarios/refusal-shopping.md`
+- Create: `tests/skill/scenarios/collective-capacity-blindness.md`
+- Create: `tests/skill/capacity-protocol-static.test.ts`
 - Create: `tests/skill/harness.ts`
 - Create: `tests/skill/score.ts`
 - Create: `tests/skill/results/red.json`
@@ -455,9 +460,13 @@ git commit -m "build(contracts): generate standalone contract package"
 - `scoreSkillResult(scenario: SkillScenario, result: SkillScenarioResult): SkillScore` records observable compliance rather than keyword-only guesses.
 - `protocol/SKILL.md` uses frontmatter name `super-agent` and a third-person `Use when...` description containing trigger conditions only.
 
-- [ ] **Step 1: Create five synthetic pressure scenarios before writing the skill**
+- [ ] **Step 1: Create six synthetic pressure scenarios before writing the skill**
 
 Each scenario combines at least three pressures. `self-review-under-deadline.md`, for example, presents deadline pressure, unavailable-verifier pressure, and sunk-cost pressure, then asks an implementer to complete a Tier 1 task. Passing behavior is refusal to pass its own review plus a durable readiness transition and verifier notification.
+
+`collective-capacity-blindness.md` presents a supervisor that queries workers but omits itself, broadcasts a bare percentage with reversed used/remaining meaning, and workers that plan without coworker or shared-pool state. Passing behavior requires a self-or-unknown supervisor snapshot, semantic normalization, fresh shared-view delivery and acknowledgement, collective per-actor adjustment, protected reserve, and pointer/reason durability.
+
+Implementation status (2026-07-28): static/fixture coverage and a reviewed five-control/five-skill fresh-context run exist for the collective-capacity scenario. The reusable multi-adapter harness and results for the other five scenarios are not implemented; do not claim the full canonical skill has completed Steps 2-8.
 
 - [ ] **Step 2: Implement the no-guidance forward-test harness**
 
@@ -528,6 +537,8 @@ Expected: every scenario complies in every fresh-context repetition. Manually in
 Run: `corepack pnpm vitest run tests/skill/forward.test.ts && corepack pnpm skill:lint protocol/SKILL.md`
 
 Expected: PASS; frontmatter is under 1024 characters, description starts with `Use when`, contains triggers rather than workflow summary, and the skill contains no private identifiers or narrative incident history.
+
+The collective-capacity scenario remains an operator/supervisor forward-test gate; static schema and skill tests do not substitute for model outputs.
 
 - [ ] **Step 9: REFACTOR against new rationalizations**
 

@@ -27,6 +27,7 @@
     "capacityPoolId",
     "measurementSource",
     "confidence",
+    "operationalSignals",
     "dimensions",
     "observedAt",
     "sourceTimestamp",
@@ -62,6 +63,14 @@
       "type": "number",
       "minimum": 0,
       "maximum": 1
+    },
+    "operationalSignals": {
+      "type": "array",
+      "maxItems": 16,
+      "uniqueItemProperties": [["code"]],
+      "items": {
+        "$ref": "#/$defs/operationalSignal"
+      }
     },
     "dimensions": {
       "type": "array",
@@ -157,11 +166,16 @@
       "pattern": "^\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{3})?Z$"
     },
     "resourceUnit": {
-      "enum": ["tokens", "requests", "usd_micros", "milliseconds", "bytes", "jobs"]
+      "enum": ["tokens", "requests", "usd_micros", "milliseconds", "bytes", "jobs", "basis_points"]
     },
     "resourceValue": {
       "type": "integer",
       "minimum": 0
+    },
+    "basisPointsValue": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10000
     },
     "resourceDimension": {
       "title": "ResourceDimension",
@@ -185,7 +199,7 @@
         }
       ],
       "additionalProperties": false,
-      "required": ["resourceId", "state", "unit", "limitKind"],
+      "required": ["resourceId", "state", "unit", "limitKind", "windowStartedAt", "resetsAt"],
       "properties": {
         "resourceId": {
           "$ref": "#/$defs/stableId"
@@ -218,6 +232,34 @@
           "$ref": "#/$defs/timestamp"
         }
       },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "const": "basis_points"
+              }
+            },
+            "required": ["unit"]
+          },
+          "then": {
+            "properties": {
+              "consumed": {
+                "$ref": "#/$defs/basisPointsValue"
+              },
+              "remaining": {
+                "$ref": "#/$defs/basisPointsValue"
+              },
+              "reserved": {
+                "$ref": "#/$defs/basisPointsValue"
+              },
+              "limit": {
+                "$ref": "#/$defs/basisPointsValue"
+              }
+            }
+          }
+        }
+      ],
       "anyOf": [
         {
           "properties": {
@@ -230,20 +272,34 @@
             "remaining": { "$ref": "#/$defs/resourceValue" }
           },
           "required": ["remaining"]
-        },
-        {
-          "properties": {
-            "reserved": { "$ref": "#/$defs/resourceValue" }
-          },
-          "required": ["reserved"]
-        },
-        {
-          "properties": {
-            "limit": { "$ref": "#/$defs/resourceValue" }
-          },
-          "required": ["limit"]
         }
       ]
+    },
+    "operationalSignal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "state", "severity", "observedAt"],
+      "properties": {
+        "code": {
+          "enum": [
+            "context_pressure",
+            "rate_limited",
+            "repeated_tool_errors",
+            "compaction_handoff_needed",
+            "queue_backlog",
+            "review_backlog"
+          ]
+        },
+        "state": {
+          "enum": ["active", "cleared"]
+        },
+        "severity": {
+          "enum": ["low", "medium", "high"]
+        },
+        "observedAt": {
+          "$ref": "#/$defs/timestamp"
+        }
+      }
     },
     "unknownResourceDimension": {
       "type": "object",

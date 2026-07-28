@@ -121,7 +121,7 @@ describe("contract generation", () => {
     const fixture = join(output, "schema-valid-fixture.ts");
     await writeFile(
       fixture,
-      `import type { CapacitySnapshot, RoleContract } from "./types.js";\n\nconst role: RoleContract = {\n  kind: "role_definition",\n  roleId: "reviewer",\n  version: 1,\n  description: "Independent reviewer",\n  requiredCapabilities: ["coordination.review.v1"],\n  actions: { "repository:read": "allow" },\n  evidenceDuties: ["review"],\n  completionConditions: ["Review delivered"]\n};\n\nconst capacity: CapacitySnapshot = {\n  snapshotId: "snapshot_demo",\n  actorId: "agent_demo",\n  adapterId: "adapter_demo",\n  capabilityVersion: "capacity.v1",\n  state: "known",\n  capacityPoolId: "pool_demo",\n  measurementSource: "runtime_observed",\n  confidence: 1,\n  dimensions: [{ resourceId: "tokens_demo", state: "known", unit: "tokens", limitKind: "hard", remaining: 1 }],\n  observedAt: "2030-01-01T00:00:00.000Z",\n  sourceTimestamp: "2030-01-01T00:00:00.000Z",\n  expiresAt: "2030-01-01T00:01:00.000Z",\n  queryTimeoutMilliseconds: 1000,\n  parserVersion: "parser.v1",\n  warningCodes: []\n};\n\n// @ts-expect-error known dimensions require identity, unit, limit kind, and a metric\nconst incomplete: CapacitySnapshot["dimensions"][number] = { remaining: 1 };\nvoid role;\nvoid capacity;\nvoid incomplete;\n`,
+      `import type { CapacitySnapshot, RoleContract } from "./types.js";\n\nconst role: RoleContract = {\n  kind: "role_definition",\n  roleId: "reviewer",\n  version: 1,\n  description: "Independent reviewer",\n  requiredCapabilities: ["coordination.review.v1"],\n  actions: { "repository:read": "allow" },\n  evidenceDuties: ["review"],\n  completionConditions: ["Review delivered"]\n};\n\nconst capacity: CapacitySnapshot = {\n  snapshotId: "snapshot_demo",\n  actorId: "agent_demo",\n  adapterId: "adapter_demo",\n  capabilityVersion: "capacity.v1",\n  state: "known",\n  capacityPoolId: "pool_demo",\n  measurementSource: "runtime_observed",\n  confidence: 1,\n  operationalSignals: [],\n  dimensions: [{ resourceId: "tokens_demo", state: "known", unit: "tokens", limitKind: "hard", remaining: 1, windowStartedAt: "2030-01-01T00:00:00.000Z", resetsAt: "2030-01-08T00:00:00.000Z" }],\n  observedAt: "2030-01-01T00:00:00.000Z",\n  sourceTimestamp: "2030-01-01T00:00:00.000Z",\n  expiresAt: "2030-01-01T00:01:00.000Z",\n  queryTimeoutMilliseconds: 1000,\n  parserVersion: "parser.v1",\n  warningCodes: []\n};\n\n// @ts-expect-error known dimensions require identity, unit, limit kind, and a metric\nconst incomplete: CapacitySnapshot["dimensions"][number] = { remaining: 1 };\nvoid role;\nvoid capacity;\nvoid incomplete;\n`,
       "utf8"
     );
     const compiled = spawnSync(
@@ -152,7 +152,9 @@ describe("contract generation", () => {
     expect(runGenerator(output).status).toBe(0);
 
     const validators = (await import(pathToFileURL(join(output, "validators.mjs")).href)) as {
+      validateCapacity(value: unknown): boolean;
       validateTaskContract(value: unknown): boolean;
+      validateTeamCapacity(value: unknown): boolean;
       validateEvidence(value: unknown): boolean;
       validateManifest(value: unknown): boolean;
       schemaDigest(name: string): string;
@@ -165,6 +167,171 @@ describe("contract generation", () => {
     ) as Record<string, unknown>;
     const digest = `sha256:${"0".repeat(64)}`;
 
+    const capacity = {
+      snapshotId: "snapshot_demo",
+      actorId: "agent_supervisor",
+      adapterId: "adapter_demo",
+      capabilityVersion: "capacity.v1",
+      state: "known",
+      capacityPoolId: "pool_shared",
+      measurementSource: "runtime_observed",
+      confidence: 1,
+      operationalSignals: [],
+      dimensions: [
+        {
+          resourceId: "weekly_usage",
+          state: "known",
+          unit: "basis_points",
+          limitKind: "hard",
+          consumed: 7900,
+          remaining: 2100,
+          limit: 10000,
+          windowStartedAt: "2030-01-01T00:00:00.000Z",
+          resetsAt: "2030-01-08T00:00:00.000Z"
+        }
+      ],
+      observedAt: "2030-01-02T00:00:00.000Z",
+      sourceTimestamp: "2030-01-02T00:00:00.000Z",
+      expiresAt: "2030-01-02T00:05:00.000Z",
+      queryTimeoutMilliseconds: 1000,
+      parserVersion: "parser.v1",
+      warningCodes: []
+    };
+    const teamCapacity = {
+      viewId: "team_view_demo",
+      supervisorActorId: "agent_supervisor",
+      activeActors: [
+        {
+          actorId: "agent_supervisor",
+          actorRole: "supervisor",
+          capacitySnapshots: [
+            {
+              snapshotId: "snapshot_supervisor",
+              capacityPoolId: "pool_shared",
+              state: "fresh_unknown"
+            }
+          ],
+          schedulingState: "constrained",
+          acknowledgement: { state: "originator", at: "2030-01-02T00:00:01.000Z" },
+          consideredSnapshotIds: ["snapshot_supervisor", "snapshot_worker"],
+          reasonCodes: ["self_capacity_unknown", "shared_pool_low"],
+          adjustment: {
+            taskRequests: "reduce",
+            crossWorkerRequests: "coalesce",
+            concurrencyLimit: 1,
+            checkpointHandoff: "checkpoint_soon",
+            verifierRecoveryReserve: "preserve",
+            supervisorRequest: "none",
+            authorityExpansion: false
+          }
+        },
+        {
+          actorId: "agent_worker",
+          actorRole: "worker",
+          capacitySnapshots: [
+            {
+              snapshotId: "snapshot_worker",
+              capacityPoolId: "pool_shared",
+              state: "fresh_known"
+            }
+          ],
+          schedulingState: "constrained",
+          acknowledgement: { state: "acknowledged", at: "2030-01-02T00:00:02.000Z" },
+          consideredSnapshotIds: ["snapshot_supervisor", "snapshot_worker"],
+          reasonCodes: ["coworker_capacity_unknown", "shared_pool_low"],
+          adjustment: {
+            taskRequests: "reduce",
+            crossWorkerRequests: "coalesce",
+            concurrencyLimit: 1,
+            checkpointHandoff: "checkpoint_soon",
+            verifierRecoveryReserve: "preserve",
+            supervisorRequest: "reassign",
+            authorityExpansion: false
+          }
+        }
+      ],
+      capacityPools: [
+        {
+          capacityPoolId: "pool_shared",
+          snapshotIds: ["snapshot_supervisor", "snapshot_worker"],
+          actorIds: ["agent_supervisor", "agent_worker"],
+          state: "constrained",
+          reservePolicy: "verifier_and_recovery_protected"
+        }
+      ],
+      durability: {
+        exactUsage: "ephemeral_only",
+        decisionRecords: "snapshot_pointers_and_reasons"
+      },
+      builtAt: "2030-01-02T00:00:01.000Z",
+      expiresAt: "2030-01-02T00:05:01.000Z"
+    };
+
+    expect(validators.validateCapacity(capacity)).toBe(true);
+    expect(
+      validators.validateCapacity({
+        ...capacity,
+        dimensions: [
+          {
+            resourceId: "weekly_usage",
+            state: "known",
+            unit: "basis_points",
+            limitKind: "hard",
+            value: 1700,
+            windowStartedAt: "2030-01-01T00:00:00.000Z",
+            resetsAt: "2030-01-08T00:00:00.000Z"
+          }
+        ]
+      })
+    ).toBe(false);
+    expect(
+      validators.validateCapacity({
+        ...capacity,
+        dimensions: [
+          {
+            resourceId: "weekly_usage",
+            state: "known",
+            unit: "basis_points",
+            limitKind: "hard",
+            reserved: 1000,
+            limit: 10000,
+            windowStartedAt: "2030-01-01T00:00:00.000Z",
+            resetsAt: "2030-01-08T00:00:00.000Z"
+          }
+        ]
+      })
+    ).toBe(false);
+    expect(
+      validators.validateCapacity({
+        ...capacity,
+        dimensions: [
+          {
+            ...capacity.dimensions[0],
+            consumed: 10001
+          }
+        ]
+      })
+    ).toBe(false);
+    expect(validators.validateTeamCapacity(teamCapacity)).toBe(true);
+    expect(
+      validators.validateTeamCapacity({
+        ...teamCapacity,
+        activeActors: teamCapacity.activeActors.slice(1)
+      })
+    ).toBe(false);
+    expect(
+      validators.validateTeamCapacity({
+        ...teamCapacity,
+        activeActors: teamCapacity.activeActors.map((actor) => ({
+          ...actor,
+          schedulingState: "available"
+        })),
+        capacityPools: teamCapacity.capacityPools.map((pool) => ({
+          ...pool,
+          state: "unknown"
+        }))
+      })
+    ).toBe(false);
     expect(validators.validateTaskContract(task)).toBe(true);
     expect(validators.validateTaskContract({ ...task, verifierId: task.ownerId })).toBe(false);
     expect(

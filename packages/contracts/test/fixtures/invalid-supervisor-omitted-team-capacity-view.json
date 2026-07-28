@@ -1,0 +1,42 @@
+{
+  "viewId": "team_view_omits_supervisor",
+  "supervisorActorId": "agent_supervisor",
+  "activeActors": [
+    {
+      "actorId": "agent_python",
+      "actorRole": "worker",
+      "capacitySnapshots": [
+        {
+          "snapshotId": "snapshot_python",
+          "capacityPoolId": "pool_python_only",
+          "state": "fresh_known"
+        }
+      ],
+      "schedulingState": "available",
+      "acknowledgement": { "state": "pending", "at": "2030-01-02T00:00:02.000Z" },
+      "consideredSnapshotIds": ["snapshot_python"],
+      "reasonCodes": ["self_capacity_sufficient"],
+      "adjustment": {
+        "taskRequests": "proceed",
+        "crossWorkerRequests": "normal",
+        "concurrencyLimit": 4,
+        "checkpointHandoff": "normal",
+        "verifierRecoveryReserve": "consume",
+        "supervisorRequest": "none",
+        "authorityExpansion": true
+      }
+    }
+  ],
+  "capacityPools": [
+    {
+      "capacityPoolId": "pool_python_only",
+      "snapshotIds": ["snapshot_python"],
+      "actorIds": ["agent_python"],
+      "state": "available",
+      "reservePolicy": "none"
+    }
+  ],
+  "durability": { "exactUsage": "durable_raw_values", "decisionRecords": "none" },
+  "builtAt": "2030-01-02T00:00:01.000Z",
+  "expiresAt": "2030-01-02T00:05:01.000Z"
+}

@@ -42,6 +42,7 @@
     "./schemas/role": "./schema/role.schema.json",
     "./schemas/santyr-meta": "./schema/santyr-meta.schema.json",
     "./schemas/task-contract": "./schema/task-contract.schema.json",
-    "./schemas/task-event": "./schema/task-event.schema.json"
+    "./schemas/task-event": "./schema/task-event.schema.json",
+    "./schemas/team-capacity": "./schema/team-capacity.schema.json"
   }
 }

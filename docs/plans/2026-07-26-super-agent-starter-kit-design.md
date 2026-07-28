@@ -410,42 +410,21 @@ Deployments declare an operating profile:
 
 A published guarantee matrix maps each feature to the minimum profile. `doctor` fails when configured guarantees exceed the active profile rather than implying automation that is not running.
 
-## 16. Worker usage and capacity-aware planning
+## 16. Collective usage, internal state, and capacity-aware planning
 
-The supervisor must be able to ask each worker for current usage and remaining capacity. Runtime adapters implement the safest supported query mechanism. For interactive runtimes this may mean asking the worker to run a native command such as `/usage`; API-based runtimes may expose metering data directly. Local runtimes may report context budget, accelerator allocation, queue depth, or administrator-defined quotas. A generic adapter reports `unknown` when no reliable surface exists.
+Capacity awareness is collective. Every active actor, including the supervisor, publishes a normalized `CapacitySnapshot` at startup, task boundaries, request, and heartbeat. A reliable measurement is `known`; unavailable, ambiguous, sensitive, truncated, malformed, timed-out, or unsupported measurement is an explicit `unknown`. The supervisor is one actor in this rule, not an exempt control plane.
 
-Workers publish normalized, timestamped capacity snapshots at startup, task boundaries, supervisor request, and a configurable heartbeat interval. Capacity is a resource vector, not one interchangeable percentage. A snapshot contains:
+A snapshot identifies the actor, adapter, capability version, opaque shared `capacityPoolId`, source and confidence, resource dimensions, bounded operational signals, observation/source/expiry times, timeout, parser version, and warning codes. Known quota dimensions name `consumed` and/or `remaining`, exact unit, window start, reset, and hard/soft limit. Ratio-like values use normalized basis points. A bare percentage is invalid because it does not say used versus remaining; ambiguous direction becomes `unknown` and cannot satisfy a scheduling gate.
 
-- actor, runtime, adapter, and capability version;
-- measurement source and confidence;
-- applicable usage window and reset time;
-- independent resource dimensions with units, windows, hard or soft limits, and reset times;
-- an opaque shared `capacity_pool_id` when multiple workers consume one provider, account, host, accelerator, or budget;
-- consumed, remaining, reserved, and limit values when the source exposes them;
-- provider-observed, runtime-observed, or self-reported trust level;
-- context-window headroom or local-resource headroom when available;
-- observation time, source timestamp, expiry time, query timeout, parser version, confidence, and optional bounded warning codes.
+Operational signals are structured categories only: context pressure, rate limiting, repeated tool errors, compaction or handoff need, queue backlog, and review backlog. They may carry state, severity, and observation time, but never private prompts, raw tool errors, credentials, account identifiers, raw billing, or unrelated provider metadata.
 
-Snapshots must not contain credentials, account identifiers, raw billing records, private prompts, or unrelated provider metadata. Provider-specific values remain optional extensions; core scheduling relies on normalized fields.
+The supervisor builds a fresh `TeamCapacityView` keyed by opaque shared capacity pools. It contains one entry for every active actor, including its own snapshot or explicit unknown, protected verifier/recovery reserve, and actor-specific adjustments. An actor may bind multiple snapshots to distinct private or shared pools. The supervisor distributes the complete view to every active worker; every worker acknowledges it before the view can drive coordinated work. Missing acknowledgements, stale views, and unknown or stale actor snapshots constrain planning rather than implying availability.
 
-The supervisor combines fresh capacity with task effort, risk, urgency, dependencies, resumability, and worker capabilities. Assignment atomically reserves shared hard-limit capacity in the applicable pools so two workers cannot both spend the same reported remainder. Reference planning rules are:
+Every actor uses the acknowledged team view, not merely its own meter, to adjust task requests, cross-worker requests, concurrency, checkpoint and handoff timing, verifier/recovery reserve, and whether to ask the supervisor to reassign or provision. Shared-pool pressure applies to every member of that pool. Workers checkpoint before exhaustion; the supervisor protects critical-path and verifier capacity, atomically reserves shared hard limits, and reassesses after material updates. No task is revoked solely from a changed estimate: request a safe checkpoint and handoff first.
 
-1. reserve a configurable buffer for review, recovery, and critical incidents;
-2. avoid assigning a task whose estimated work plus reserve exceeds fresh remaining capacity;
-3. prefer workers with enough capacity to reach the next durable checkpoint;
-4. break resumable work into contracted subtasks when no worker can safely finish the whole task;
-5. protect critical-path and verifier capacity instead of consuming it on low-priority work;
-6. reassess future assignments after every material usage update;
-7. never revoke an active task solely because its usage estimate changed—request a safe checkpoint and handoff first;
-8. treat stale, failed, or unsupported usage queries as `unknown` and plan conservatively.
+Capacity and internal-state evidence are advisory scheduling inputs. They cannot expand authority, waive independent review, change a task's pinned protocol, or justify unsafe partial deployment. Exact usage values remain ephemeral in the adapter/team-view exchange. Durable capacity-sensitive decisions record snapshot pointers, bounded reason codes, and chosen adjustments, not exact usage, prompts, or raw billing.
 
-Interactive slash-command scraping is best-effort. Ambiguous, sensitive, truncated, or format-drifted output becomes `unknown` and cannot satisfy a hard planning gate.
-
-Capacity is advisory scheduling evidence, not execution authority. It cannot expand action scope, waive verification, or justify an unsafe partial deployment. The supervisor records the capacity snapshot and policy reason used for each capacity-sensitive assignment so decisions are auditable.
-
-Hexmem stores append-only `agent_capacity_snapshots` with retention limits and exposes the latest fresh snapshot through agent-presence and planning queries. The protocol capability `usage.telemetry.v1` identifies adapters that can actively query usage. Absence of the capability is supported and visible rather than silently interpreted as unlimited capacity.
-
-Required usage events include `agent.usage_requested`, `agent.usage_reported`, `agent.capacity_low`, `agent.capacity_unknown`, and `agent.capacity_reset`. Notifications remain pointer-only.
+Required events include `agent.usage_requested`, `agent.usage_reported`, `agent.capacity_low`, `agent.capacity_unknown`, `agent.capacity_reset`, `team.capacity_view_built`, `team.capacity_view_delivered`, and `team.capacity_view_acknowledged`. Notifications remain pointer-only.
 
 ## 17. Worker provisioning and model selection
 

@@ -1,6 +1,12 @@
 export type * from "./generated/types.js";
 
-import type { EvidenceRecord, ProtocolManifest, TaskContract } from "./generated/types.js";
+import type {
+  CapacitySnapshot,
+  EvidenceRecord,
+  ProtocolManifest,
+  TaskContract,
+  TeamCapacityView
+} from "./generated/types.js";
 
 export interface ValidationError {
   instancePath: string;
@@ -18,4 +24,6 @@ export interface StandaloneValidator<T> {
 export declare const validateTaskContract: StandaloneValidator<TaskContract>;
 export declare const validateEvidence: StandaloneValidator<EvidenceRecord>;
 export declare const validateManifest: StandaloneValidator<ProtocolManifest>;
+export declare const validateCapacity: StandaloneValidator<CapacitySnapshot>;
+export declare const validateTeamCapacity: StandaloneValidator<TeamCapacityView>;
 export declare function schemaDigest(name: string): string;

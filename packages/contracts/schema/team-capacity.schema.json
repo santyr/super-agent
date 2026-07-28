@@ -1,0 +1,280 @@
+{
+  "$schema": "https://schemas.santyr.dev/super-agent/meta/2020-12",
+  "$id": "https://schemas.santyr.dev/super-agent/team-capacity/v1",
+  "title": "TeamCapacityView",
+  "type": "object",
+  "orderedProperties": [
+    {
+      "lowerProperty": "builtAt",
+      "upperProperty": "expiresAt",
+      "comparator": "timestamp",
+      "allowEqual": false
+    }
+  ],
+  "additionalProperties": false,
+  "required": [
+    "viewId",
+    "supervisorActorId",
+    "activeActors",
+    "capacityPools",
+    "durability",
+    "builtAt",
+    "expiresAt"
+  ],
+  "properties": {
+    "viewId": { "$ref": "#/$defs/stableId" },
+    "supervisorActorId": { "$ref": "#/$defs/stableId" },
+    "activeActors": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "uniqueItemProperties": [["actorId"]],
+      "items": { "$ref": "#/$defs/activeActor" },
+      "contains": {
+        "type": "object",
+        "properties": { "actorRole": { "const": "supervisor" } },
+        "required": ["actorRole"]
+      },
+      "minContains": 1,
+      "maxContains": 1
+    },
+    "capacityPools": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "uniqueItemProperties": [["capacityPoolId"]],
+      "items": { "$ref": "#/$defs/capacityPool" }
+    },
+    "durability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exactUsage", "decisionRecords"],
+      "properties": {
+        "exactUsage": { "const": "ephemeral_only" },
+        "decisionRecords": { "const": "snapshot_pointers_and_reasons" }
+      }
+    },
+    "builtAt": { "$ref": "#/$defs/timestamp" },
+    "expiresAt": { "$ref": "#/$defs/timestamp" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "capacityPools": {
+            "type": "array",
+            "contains": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "enum": ["constrained", "unknown"]
+                }
+              },
+              "required": ["state"]
+            }
+          }
+        },
+        "required": ["capacityPools"]
+      },
+      "then": {
+        "properties": {
+          "activeActors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "schedulingState": {
+                  "const": "constrained"
+                }
+              },
+              "required": ["schedulingState"]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "stableId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]{2,127}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "validTimestamp": true,
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(\\.\\d{3})?Z$"
+    },
+    "capacitySnapshotPointer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["snapshotId", "capacityPoolId", "state"],
+      "properties": {
+        "snapshotId": { "$ref": "#/$defs/stableId" },
+        "capacityPoolId": { "$ref": "#/$defs/stableId" },
+        "state": {
+          "enum": ["fresh_known", "fresh_unknown", "stale_known", "stale_unknown"]
+        }
+      }
+    },
+    "acknowledgement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "at"],
+      "properties": {
+        "state": { "enum": ["originator", "acknowledged"] },
+        "at": { "$ref": "#/$defs/timestamp" }
+      }
+    },
+    "adjustment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "taskRequests",
+        "crossWorkerRequests",
+        "concurrencyLimit",
+        "checkpointHandoff",
+        "verifierRecoveryReserve",
+        "supervisorRequest",
+        "authorityExpansion"
+      ],
+      "properties": {
+        "taskRequests": { "enum": ["proceed", "reduce", "pause"] },
+        "crossWorkerRequests": { "enum": ["normal", "coalesce", "checkpoint_only"] },
+        "concurrencyLimit": { "type": "integer", "minimum": 0 },
+        "checkpointHandoff": { "enum": ["normal", "checkpoint_soon", "handoff_now"] },
+        "verifierRecoveryReserve": {
+          "enum": ["preserve", "increase", "stop_without_reserve"]
+        },
+        "supervisorRequest": { "enum": ["none", "reassign", "spawn"] },
+        "authorityExpansion": { "const": false }
+      }
+    },
+    "activeActor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actorId",
+        "actorRole",
+        "capacitySnapshots",
+        "schedulingState",
+        "acknowledgement",
+        "consideredSnapshotIds",
+        "reasonCodes",
+        "adjustment"
+      ],
+      "properties": {
+        "actorId": { "$ref": "#/$defs/stableId" },
+        "actorRole": { "enum": ["supervisor", "worker"] },
+        "capacitySnapshots": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "uniqueItemProperties": [["snapshotId"], ["capacityPoolId"]],
+          "items": { "$ref": "#/$defs/capacitySnapshotPointer" }
+        },
+        "schedulingState": { "enum": ["available", "constrained"] },
+        "acknowledgement": { "$ref": "#/$defs/acknowledgement" },
+        "consideredSnapshotIds": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/stableId" }
+        },
+        "reasonCodes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "self_capacity_sufficient",
+              "self_capacity_unknown",
+              "self_capacity_stale",
+              "coworker_capacity_unknown",
+              "coworker_capacity_stale",
+              "shared_pool_low",
+              "context_pressure",
+              "rate_limited",
+              "repeated_tool_errors",
+              "compaction_handoff_needed",
+              "queue_backlog",
+              "review_backlog",
+              "verifier_reserve",
+              "recovery_reserve"
+            ]
+          }
+        },
+        "adjustment": { "$ref": "#/$defs/adjustment" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": { "actorRole": { "const": "supervisor" } },
+            "required": ["actorRole"]
+          },
+          "then": {
+            "properties": {
+              "acknowledgement": {
+                "type": "object",
+                "properties": { "state": { "const": "originator" } },
+                "required": ["state"]
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "acknowledgement": {
+                "type": "object",
+                "properties": { "state": { "const": "acknowledged" } },
+                "required": ["state"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "capacitySnapshots": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "enum": ["fresh_unknown", "stale_known", "stale_unknown"]
+                    }
+                  },
+                  "required": ["state"]
+                }
+              }
+            },
+            "required": ["capacitySnapshots"]
+          },
+          "then": {
+            "properties": { "schedulingState": { "const": "constrained" } }
+          }
+        }
+      ]
+    },
+    "capacityPool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capacityPoolId", "snapshotIds", "actorIds", "state", "reservePolicy"],
+      "properties": {
+        "capacityPoolId": { "$ref": "#/$defs/stableId" },
+        "snapshotIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/stableId" }
+        },
+        "actorIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/stableId" }
+        },
+        "state": { "enum": ["available", "constrained", "unknown"] },
+        "reservePolicy": { "const": "verifier_and_recovery_protected" }
+      }
+    }
+  }
+}
