@@ -81,7 +81,7 @@ super-agent/
 │   ├── local-inbox/
 │   ├── mcp/
 │   ├── webhook/
-│   └── tmux-experimental/
+│   └── github/ # future pointer adapter
 ├── provisioners/
 │   ├── process/
 │   └── tmux/
@@ -1034,24 +1034,22 @@ export function runAdapterConformance(
 - [ ] **Step 4: Verify GREEN** with `corepack pnpm --filter @santyr/super-agent-transport-webhook test`.
 - [ ] **Step 5: Commit** with `git add transports/webhook && git commit -m "feat(transports): add signed webhook delivery"`.
 
-### Task 22: Implement the experimental tmux pointer transport
+### Task 22: Implement GitHub pointer notification delivery (future)
 
-**Files:**
-- Create: `transports/tmux-experimental/package.json`
-- Create: `transports/tmux-experimental/src/index.ts`
-- Create: `transports/tmux-experimental/src/driver.ts`
-- Create: `transports/tmux-experimental/src/deliver.ts`
-- Create: `transports/tmux-experimental/test/foreign-input.test.ts`
-- Create: `transports/tmux-experimental/test/staging-race.test.ts`
-- Create: `transports/tmux-experimental/test/pointer-limit.test.ts`
+The previous experimental tmux notification task is superseded. Terminal
+injection/scraping is deprecated for inter-agent coordination. This does not
+remove Task 24's separate isolated terminal-provisioning capability or authorize
+changes to existing sessions. The [manual GitHub workflow](../../integrations/github.md)
+is documented now; no executable GitHub adapter is shipped by that documentation.
 
-**Interfaces:** Produces `createTmuxPointerTransport(config: TmuxPointerConfig, driver: TmuxDriver): NotificationTransport`; configuration requires `experimentalAcknowledged: true`.
+**Future files:** `transports/github/` with an injected GitHub API client and a
+pointer-only `NotificationTransport` implementation.
 
-- [ ] **Step 1: Write failing tests** for non-empty foreign input rejection, bounded pointer length, pre-send capture, staged-text equality before Enter, changed-pane race rejection, dropped-Enter uncertainty, and prohibition of task descriptions.
-- [ ] **Step 2: Verify RED** with `corepack pnpm --filter @santyr/super-agent-transport-tmux test`.
-- [ ] **Step 3: Implement the cautious pointer transport**. A race or uncertain submit returns `delivery_unknown` and leaves durable polling as fallback.
-- [ ] **Step 4: Verify GREEN** with `corepack pnpm --filter @santyr/super-agent-transport-tmux test`.
-- [ ] **Step 5: Commit** with `git add transports/tmux-experimental && git commit -m "feat(transports): add experimental tmux pointers"`.
+- [ ] Define versioned pointer payloads, repository/thread allowlists, author and audience policy, protected per-host credentials, and durable event/cursor ownership.
+- [ ] Test pagination, edits/deletions, generation-bound ACKs, shared-account identity limits, third-party comment injection and unauthorized recipients.
+- [ ] Test uncertain POST readback before retry, dedupe by event ID, bounded 429/5xx backoff, outage fallback and secret redaction.
+- [ ] Keep delivered/received/processed distinct; retain authoritative task state and independent verification outside comment-delivery success.
+- [ ] Verify conformance with an isolated fake GitHub service before any explicitly authorized live test; publish actual evidence, not synthetic completion claims.
 
 ### Task 23: Implement the bounded process provisioner
 

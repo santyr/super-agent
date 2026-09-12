@@ -19,6 +19,8 @@ The integration is optional. Super Agent can use another durable store, and Hexm
 4. Search before writing so agents reference existing findings instead of duplicating them.
 5. Keep owner and verifier roles separate for work that requires independent review.
 
+Use a shared [GitHub coordination thread](github.md) for visible pointer delivery and ACKs when it works better across hosts; keep the full source contract and durable verification records in the agreed store. Read full records rather than compressed retrieval summaries for authority, conditions and negations. Store account/provisioning status, never GitHub credentials.
+
 Today this is a protocol-level integration through Hexmem MCP tools. The first-class Super Agent store adapter described in the roadmap is not yet shipped.
 
 ## Safety boundaries

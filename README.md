@@ -14,6 +14,10 @@ The repository is pre-release. Its current executable core is the contract packa
 
 Capacity is scheduling evidence only. It never grants authority or waives review.
 
+## Cross-host coordination
+
+Use [GitHub issue/PR threads](docs/integrations/github.md) as a shared manual rendezvous when appropriate, with explicit actors, generation-bound ACKs and exact evidence pointers. Keep authority and independent verification in the task contract. Tmux remains useful for terminals; terminal injection and scraping are deprecated for inter-agent coordination. This workflow does not claim a shipped GitHub adapter.
+
 ## Using Hexmem
 
 [Hexmem](https://github.com/santyr/hexmem) is an optional, self-hosted durable-memory companion for Super Agent. It can preserve task, verification, event, lesson, and handoff context across agent restarts, reducing duplicated work and helping the supervisor maintain an auditable project view.
