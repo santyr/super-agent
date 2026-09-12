@@ -128,7 +128,7 @@ transports/
   local-inbox/
   mcp/
   webhook/
-  tmux-experimental/
+  github/ # future pointer adapter; manual workflow available
 scheduler/
 installer/
 examples/
@@ -317,6 +317,8 @@ Any implementation-changing correction, source-revision change, artifact change,
 
 ## 13. Notifications and proactive completion reporting
 
+The [GitHub manual workflow](../integrations/github.md) supplies a shared cross-host rendezvous today. It does not implement the transactional outbox, authenticated actor registry or store semantics specified below. Tmux notification transport is deprecated; its terminal/provisioning role is unchanged.
+
 A worker finishing implementation performs one transaction that:
 
 1. appends required evidence;
@@ -430,7 +432,7 @@ Required events include `agent.usage_requested`, `agent.usage_reported`, `agent.
 
 A supervisor holding the current fenced lease may provision workers when project policy permits it. Provisioning uses registered launch adapters, never arbitrary command strings supplied by task content. The reference local provisioners create a new tmux window or a supervised process, launch an allowlisted runtime adapter, inject a short-lived bootstrap credential through a protected channel, and wait for authenticated registration before assigning work.
 
-The tmux provisioner and tmux notification transport are separate components. Creating a uniquely named isolated window is a supported local provisioning operation. Sending keystrokes into an existing interactive pane remains experimental because it can race with human input.
+The tmux provisioner and tmux notification transport are separate components. Creating a uniquely named isolated window is a supported local provisioning operation. Sending keystrokes into an existing interactive pane is deprecated as a coordination transport because it can race with human input. Use the acknowledged shared rendezvous instead; isolated terminal provisioning remains a separate capability.
 
 A model registry describes available hosted and local models by capabilities, context limits, tool support, latency class, usage or cost policy, data-handling restrictions, and trust level. The supervisor selects a model by matching:
 
@@ -496,7 +498,7 @@ All runtime adapters are thin. They:
 - provide pointer-only notification delivery where supported;
 - report the loaded manifest and checksum.
 
-Adapters do not fork policy text. Runtime-specific instruction files contain a short generated pointer and version marker. The tmux adapter is experimental and opt-in because terminal injection cannot eliminate races with human input. It must inspect pane state immediately before sending and must never send authoritative task content.
+Adapters do not fork policy text. Runtime-specific instruction files contain a short generated pointer and version marker. Tmux keystroke injection and terminal scraping are deprecated for inter-agent coordination. New notification routes use an authorized structured transport or the manual GitHub workflow in `docs/integrations/github.md`; active routes migrate at an acknowledged task boundary. A future GitHub adapter carries pointers, not authoritative task content.
 
 ## 20. Installer, doctor, and linter
 
